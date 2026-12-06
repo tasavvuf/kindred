@@ -8,7 +8,7 @@ import {
   DATING_INTENTIONS,
   FAMILY_PLANS,
   YES_SOMETIMES_NO,
-  EDUCATION_OPTIONS,
+  EDUCATION_LEVELS,
   ETHNICITY_OPTIONS,
   RELIGION_OPTIONS,
 } from '../constants/profileOptions';
@@ -147,7 +147,7 @@ export default function PreferencesDrawer({ open = true, profile, onClose, onSav
     familyPlans: profile?.preferences?.familyPlans || [],
     drinking: profile?.preferences?.drinking || [],
     smoking: profile?.preferences?.smoking || [],
-    education: profile?.preferences?.education || [],
+    educationLevels: profile?.preferences?.educationLevels || [],
     ethnicities: profile?.preferences?.ethnicities || [],
     religions: profile?.preferences?.religions || [],
     dealbreakers: {
@@ -415,15 +415,19 @@ export default function PreferencesDrawer({ open = true, profile, onClose, onSav
 
         <FilterAccordionRow
           title="Education"
-          summary={prefs.education.length ? prefs.education.join(', ') : 'Open to all'}
+          summary={
+            prefs.educationLevels.length
+              ? `${prefs.educationLevels.length} selected`
+              : 'Open to all'
+          }
           dealbreakerKey="education"
           dealbreakers={prefs.dealbreakers}
           onToggleDealbreaker={setDealbreaker}
         >
           <ChipSelector
-            options={EDUCATION_OPTIONS}
-            selected={prefs.education}
-            onChange={(val) => setPrefs((p) => ({ ...p, education: val }))}
+            options={EDUCATION_LEVELS}
+            selected={prefs.educationLevels}
+            onChange={(val) => setPrefs((p) => ({ ...p, educationLevels: val }))}
           />
         </FilterAccordionRow>
 

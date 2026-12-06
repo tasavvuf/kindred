@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Check, MapPin, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Plus, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { SPRING_SNAPPY } from '../lib/motion';
 import {
@@ -9,11 +9,12 @@ import {
   DATING_INTENTIONS,
   FAMILY_PLANS,
   YES_SOMETIMES_NO,
-  EDUCATION_OPTIONS,
+  EDUCATION_LEVELS,
   ETHNICITY_OPTIONS,
   RELIGION_OPTIONS,
   FUN_PROMPTS,
 } from '../constants/profileOptions';
+import LocationMapPicker from './LocationMapPicker';
 
 const calculateAge = (dobStr) => {
   if (!dobStr) return 0;
@@ -36,9 +37,27 @@ export default function OnboardingWizard({ user, onComplete }) {
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState('');
   const [seekingGenders, setSeekingGenders] = useState([]);
-  const [coordinates, setCoordinates] = useState([0, 0]);
-  const [city, setCity] = useState('');
-  const [locating, setLocating] = useState(false);
+  const [location, setLocation] = useState({
+    type: 'Point',
+    coordinates: [-97.7431, 30.2672],
+    displayName: 'Austin, United States',
+    neighborhood: '',
+    city: 'Austin',
+    country: 'United States',
+  });
+
+  const [work, setWork] = useState({
+    jobTitle: '',
+    company: '',
+    isVisible: true,
+  });
+
+  const [education, setEducation] = useState({
+    degreeTitle: '',
+    institution: '',
+    highestDegreeLevel: 'NONE',
+    isVisible: true,
+  });
 
   const [vitals, setVitals] = useState({
     heightCm: 170,
@@ -46,7 +65,6 @@ export default function OnboardingWizard({ user, onComplete }) {
     drinking: '',
     smoking: '',
     familyPlans: '',
-    education: '',
     ethnicity: '',
     religion: '',
   });
@@ -63,25 +81,6 @@ export default function OnboardingWizard({ user, onComplete }) {
   const toggleSeeking = (val) => {
     setSeekingGenders((prev) =>
       prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
-    );
-  };
-
-  const handleGetLocation = () => {
-    if (!navigator.geolocation) {
-      setError('Geolocation is not supported by your browser.');
-      return;
-    }
-    setLocating(true);
-    setError('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoordinates([pos.coords.longitude, pos.coords.latitude]);
-        setLocating(false);
-      },
-      (err) => {
-        setError(`Could not get location: ${err.message}`);
-        setLocating(false);
-      }
     );
   };
 
@@ -175,7 +174,9 @@ export default function OnboardingWizard({ user, onComplete }) {
           dob,
           gender,
           seekingGenders,
-          location: { type: 'Point', coordinates, city },
+          location,
+          work,
+          education,
           vitals,
           prompts,
           media,
@@ -305,31 +306,7 @@ export default function OnboardingWizard({ user, onComplete }) {
                 <label className="block text-[13px] font-semibold text-[#525252] mb-2">
                   Where do you live?
                 </label>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="text"
-                    placeholder="Neighborhood or city"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="flex-1 py-2.5 bg-transparent border-b border-[#EAE7E2] focus:border-[#1A1A1A] focus:outline-none text-[15px] text-[#1A1A1A]"
-                  />
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.94 }}
-                    transition={SPRING_SNAPPY}
-                    onClick={handleGetLocation}
-                    disabled={locating}
-                    className="flex items-center gap-1.5 px-3.5 h-10 rounded-full border border-[#EAE7E2] bg-[#F5F4F2] text-[13px] font-semibold text-[#1A1A1A] cursor-pointer"
-                  >
-                    <MapPin className="w-4 h-4 text-[#67295F]" />
-                    {locating ? 'Locating...' : 'Use GPS'}
-                  </motion.button>
-                </div>
-                {coordinates[0] !== 0 && (
-                  <p className="text-[12px] text-[#0E625E] mt-2">
-                    GPS locked [{coordinates[0].toFixed(3)}, {coordinates[1].toFixed(3)}]
-                  </p>
-                )}
+                <LocationMapPicker value={location} onChange={setLocation} />
               </div>
             </div>
           )}
@@ -426,22 +403,132 @@ export default function OnboardingWizard({ user, onComplete }) {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
-                  Education
-                </label>
-                <select
-                  value={vitals.education}
-                  onChange={(e) => setVitals({ ...vitals, education: e.target.value })}
-                  className="w-full px-3.5 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[15px]"
-                >
-                  <option value="">Prefer not to say</option>
-                  {EDUCATION_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+              {/* Optional Work Section */}
+              <div className="p-4 rounded-[12px] bg-[#F5F4F2] border border-[#EAE7E2] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-semibold text-[#1A1A1A]">
+                    Work (Optional)
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setWork({ jobTitle: '', company: '', isVisible: false })}
+                      className="text-[12px] font-medium text-[#8A8A8A] hover:text-[#1A1A1A] cursor-pointer"
+                    >
+                      Skip for now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWork((w) => ({ ...w, isVisible: !w.isVisible }))}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
+                        work.isVisible
+                          ? 'bg-[#67295F] text-[#FFFFFF]'
+                          : 'bg-[#FFFFFF] text-[#525252] border border-[#EAE7E2]'
+                      }`}
+                    >
+                      {work.isVisible ? 'Visible' : 'Hidden'}
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Job title (e.g. Product Designer)"
+                  value={work.jobTitle}
+                  onChange={(e) => setWork((w) => ({ ...w, jobTitle: e.target.value, isVisible: true }))}
+                  className="w-full px-3 py-2.5 rounded-[10px] bg-[#FFFFFF] border border-[#EAE7E2] text-[14px]"
+                />
+                <input
+                  type="text"
+                  placeholder="Company (e.g. Figma)"
+                  value={work.company}
+                  onChange={(e) => setWork((w) => ({ ...w, company: e.target.value, isVisible: true }))}
+                  className="w-full px-3 py-2.5 rounded-[10px] bg-[#FFFFFF] border border-[#EAE7E2] text-[14px]"
+                />
+              </div>
+
+              {/* Optional Education Section */}
+              <div className="p-4 rounded-[12px] bg-[#F5F4F2] border border-[#EAE7E2] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-semibold text-[#1A1A1A]">
+                    Education (Optional)
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEducation({
+                          degreeTitle: '',
+                          institution: '',
+                          highestDegreeLevel: 'NONE',
+                          isVisible: false,
+                        })
+                      }
+                      className="text-[12px] font-medium text-[#8A8A8A] hover:text-[#1A1A1A] cursor-pointer"
+                    >
+                      Skip for now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEducation((ed) => ({ ...ed, isVisible: !ed.isVisible }))
+                      }
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
+                        education.isVisible
+                          ? 'bg-[#67295F] text-[#FFFFFF]'
+                          : 'bg-[#FFFFFF] text-[#525252] border border-[#EAE7E2]'
+                      }`}
+                    >
+                      {education.isVisible ? 'Visible' : 'Hidden'}
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Degree / Field (e.g. B.Tech, MBA)"
+                  value={education.degreeTitle}
+                  onChange={(e) =>
+                    setEducation((ed) => ({ ...ed, degreeTitle: e.target.value, isVisible: true }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-[10px] bg-[#FFFFFF] border border-[#EAE7E2] text-[14px]"
+                />
+                <input
+                  type="text"
+                  placeholder="University / College (e.g. IIT Bombay)"
+                  value={education.institution}
+                  onChange={(e) =>
+                    setEducation((ed) => ({ ...ed, institution: e.target.value, isVisible: true }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-[10px] bg-[#FFFFFF] border border-[#EAE7E2] text-[14px]"
+                />
+                <div>
+                  <p className="text-[12px] text-[#8A8A8A] mb-1.5">
+                    Highest education level
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {EDUCATION_LEVELS.map((lvl) => {
+                      const active = education.highestDegreeLevel === lvl.value;
+                      return (
+                        <button
+                          key={lvl.value}
+                          type="button"
+                          onClick={() =>
+                            setEducation((ed) => ({
+                              ...ed,
+                              highestDegreeLevel: active ? 'NONE' : lvl.value,
+                            }))
+                          }
+                          className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer ${
+                            active
+                              ? 'bg-[#67295F] text-[#FFFFFF] border-[#67295F]'
+                              : 'bg-[#FFFFFF] text-[#525252] border-[#EAE7E2]'
+                          }`}
+                        >
+                          {lvl.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

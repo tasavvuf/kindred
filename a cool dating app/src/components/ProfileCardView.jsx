@@ -16,11 +16,13 @@ import {
 } from "lucide-react";
 import { SPRING_BOUNCY, SPRING_SNAPPY } from "../lib/motion";
 import {
+  formatEducation,
   formatFamilyPlans,
   formatGender,
   formatHabit,
   formatHeight,
   formatIntention,
+  formatWork,
   getAgeFromDob,
 } from "../utils/formatters";
 
@@ -207,7 +209,8 @@ export default function ProfileCardView({ profile, onLikeItem }) {
     age ? `${age}` : null,
     formatGender(profile.gender),
     !hidden.has("heightCm") ? formatHeight(vitals.heightCm) : null,
-    profile.location?.city ||
+    profile.location?.displayName ||
+      profile.location?.city ||
       (profile.distanceKm != null ? `${profile.distanceKm} km away` : null),
   ].filter(Boolean);
 
@@ -218,16 +221,21 @@ export default function ProfileCardView({ profile, onLikeItem }) {
     .filter(Boolean)
     .join(" · ");
 
+  const workLabel = !hidden.has("work") ? formatWork(profile.work) : null;
+  const educationLabel = !hidden.has("education")
+    ? formatEducation(profile.education)
+    : null;
+
   const stackedVitals = [
     {
       key: "work",
       icon: Briefcase,
-      value: !hidden.has("work") ? vitals.work : null,
+      value: workLabel,
     },
     {
       key: "education",
       icon: GraduationCap,
-      value: !hidden.has("education") ? vitals.education : null,
+      value: educationLabel,
     },
     { key: "beliefs", icon: Sparkles, value: beliefsValue || null },
     {

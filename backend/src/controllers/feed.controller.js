@@ -71,8 +71,8 @@ export const getDiscoverFeed = async (req, res, next) => {
     if (dealbreakers.smoking && prefs.smoking?.length) {
       matchFilter['vitals.smoking'] = { $in: prefs.smoking };
     }
-    if (dealbreakers.education && prefs.education?.length) {
-      matchFilter['vitals.education'] = { $in: prefs.education };
+    if (dealbreakers.education && prefs.educationLevels?.length) {
+      matchFilter['education.highestDegreeLevel'] = { $in: prefs.educationLevels };
     }
     if (dealbreakers.ethnicity && prefs.ethnicities?.length) {
       matchFilter['vitals.ethnicity'] = { $in: prefs.ethnicities };
@@ -131,9 +131,9 @@ export const getDiscoverFeed = async (req, res, next) => {
         $cond: [{ $in: ['$vitals.smoking', prefs.smoking] }, 20, 0],
       });
     }
-    if (!dealbreakers.education && prefs.education?.length) {
+    if (!dealbreakers.education && prefs.educationLevels?.length) {
       softScores.push({
-        $cond: [{ $in: ['$vitals.education', prefs.education] }, 20, 0],
+        $cond: [{ $in: ['$education.highestDegreeLevel', prefs.educationLevels] }, 15, 0],
       });
     }
     if (!dealbreakers.ethnicity && prefs.ethnicities?.length) {

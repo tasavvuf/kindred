@@ -19,7 +19,7 @@ import { disconnectSocket } from '../lib/socket';
 import { SPRING_SNAPPY } from '../lib/motion';
 import {
   DATING_INTENTIONS,
-  EDUCATION_OPTIONS,
+  EDUCATION_LEVELS,
   ETHNICITY_OPTIONS,
   FAMILY_PLANS,
   FUN_PROMPTS,
@@ -30,6 +30,7 @@ import ProfileCardView from './ProfileCardView';
 import PreferencesDrawer from './PreferencesDrawer';
 import WhatWorksGrid from './WhatWorksGrid';
 import VaulSheet from './VaulSheet';
+import LocationMapPicker from './LocationMapPicker';
 
 const VOICE_PROMPTS = [
   'My best travel story in 20 seconds...',
@@ -88,7 +89,18 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   // Edit profile draft state
   const [draft, setDraft] = useState(() => ({
     name: profile?.name || '',
-    locationCity: profile?.location?.city || '',
+    location: profile?.location || { type: 'Point', coordinates: [0, 0], displayName: '' },
+    work: {
+      jobTitle: profile?.work?.jobTitle || '',
+      company: profile?.work?.company || '',
+      isVisible: profile?.work?.isVisible ?? true,
+    },
+    education: {
+      degreeTitle: profile?.education?.degreeTitle || '',
+      institution: profile?.education?.institution || '',
+      highestDegreeLevel: profile?.education?.highestDegreeLevel || 'NONE',
+      isVisible: profile?.education?.isVisible ?? true,
+    },
     vitals: { ...(profile?.vitals || {}) },
     prompts: profile?.prompts?.length ? profile.prompts.map((p) => ({ ...p })) : [],
     media: profile?.media?.length ? profile.media.map((m) => ({ ...m })) : [],
@@ -209,10 +221,9 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         method: 'PUT',
         body: JSON.stringify({
           name: draft.name,
-          location: {
-            ...(profile.location || { type: 'Point', coordinates: [0, 0] }),
-            city: draft.locationCity,
-          },
+          location: draft.location,
+          work: draft.work,
+          education: draft.education,
           vitals: draft.vitals,
           prompts: draft.prompts,
           media: draft.media,
@@ -385,57 +396,146 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
                 </h2>
               </div>
 
-              <div className="p-4 space-y-2">
+              <div className="p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[14px] font-semibold text-[#1A1A1A]">Work</label>
-                  <VisibilityToggle
-                    field="work"
-                    hiddenFields={draft.hiddenFields}
-                    onToggle={toggleVisibility}
-                  />
+                  <label className="text-[14px] font-semibold text-[#1A1A1A]">
+                    Work (Optional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((d) => ({
+                        ...d,
+                        work: { ...d.work, isVisible: !d.work.isVisible },
+                      }))
+                    }
+                    className="flex items-center gap-2 text-[12px] font-medium text-[#525252] cursor-pointer"
+                  >
+                    <span>Visible on profile</span>
+                    <span
+                      className={`relative inline-flex h-[20px] w-[36px] rounded-full transition-colors ${
+                        draft.work.isVisible ? 'bg-[#67295F]' : 'bg-[#D6D2CC]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-[16px] w-[16px] rounded-full bg-[#FFFFFF] transition-transform mt-[2px] ${
+                          draft.work.isVisible ? 'translate-x-[18px]' : 'translate-x-[2px]'
+                        }`}
+                      />
+                    </span>
+                  </button>
                 </div>
                 <input
                   type="text"
-                  placeholder="Product Designer at..."
-                  value={draft.vitals.work || ''}
+                  placeholder="Job title (e.g. Product Designer)"
+                  value={draft.work.jobTitle}
                   onChange={(e) =>
                     setDraft((d) => ({
                       ...d,
-                      vitals: { ...d.vitals, work: e.target.value },
+                      work: { ...d.work, jobTitle: e.target.value },
+                    }))
+                  }
+                  className="w-full px-3 py-2 rounded-[10px] bg-[#F5F4F2] text-[14px]"
+                />
+                <input
+                  type="text"
+                  placeholder="Company (e.g. Figma)"
+                  value={draft.work.company}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      work: { ...d.work, company: e.target.value },
                     }))
                   }
                   className="w-full px-3 py-2 rounded-[10px] bg-[#F5F4F2] text-[14px]"
                 />
               </div>
 
-              <div className="p-4 space-y-2">
+              <div className="p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="text-[14px] font-semibold text-[#1A1A1A]">
-                    Education
+                    Education (Optional)
                   </label>
-                  <VisibilityToggle
-                    field="education"
-                    hiddenFields={draft.hiddenFields}
-                    onToggle={toggleVisibility}
-                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((d) => ({
+                        ...d,
+                        education: { ...d.education, isVisible: !d.education.isVisible },
+                      }))
+                    }
+                    className="flex items-center gap-2 text-[12px] font-medium text-[#525252] cursor-pointer"
+                  >
+                    <span>Visible on profile</span>
+                    <span
+                      className={`relative inline-flex h-[20px] w-[36px] rounded-full transition-colors ${
+                        draft.education.isVisible ? 'bg-[#67295F]' : 'bg-[#D6D2CC]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-[16px] w-[16px] rounded-full bg-[#FFFFFF] transition-transform mt-[2px] ${
+                          draft.education.isVisible ? 'translate-x-[18px]' : 'translate-x-[2px]'
+                        }`}
+                      />
+                    </span>
+                  </button>
                 </div>
-                <select
-                  value={draft.vitals.education || ''}
+                <input
+                  type="text"
+                  placeholder="Degree / Field (e.g. B.Tech, MBA)"
+                  value={draft.education.degreeTitle}
                   onChange={(e) =>
                     setDraft((d) => ({
                       ...d,
-                      vitals: { ...d.vitals, education: e.target.value },
+                      education: { ...d.education, degreeTitle: e.target.value },
                     }))
                   }
                   className="w-full px-3 py-2 rounded-[10px] bg-[#F5F4F2] text-[14px]"
-                >
-                  <option value="">Select</option>
-                  {EDUCATION_OPTIONS.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
+                />
+                <input
+                  type="text"
+                  placeholder="University / College (e.g. IIT Bombay)"
+                  value={draft.education.institution}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      education: { ...d.education, institution: e.target.value },
+                    }))
+                  }
+                  className="w-full px-3 py-2 rounded-[10px] bg-[#F5F4F2] text-[14px]"
+                />
+                <div>
+                  <p className="text-[12px] text-[#8A8A8A] mb-1.5">
+                    Highest education level (used for filters)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {EDUCATION_LEVELS.map((lvl) => {
+                      const active = draft.education.highestDegreeLevel === lvl.value;
+                      return (
+                        <button
+                          key={lvl.value}
+                          type="button"
+                          onClick={() =>
+                            setDraft((d) => ({
+                              ...d,
+                              education: {
+                                ...d.education,
+                                highestDegreeLevel: active ? 'NONE' : lvl.value,
+                              },
+                            }))
+                          }
+                          className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer ${
+                            active
+                              ? 'bg-[#67295F] text-[#FFFFFF] border-[#67295F]'
+                              : 'bg-[#FFFFFF] text-[#525252] border-[#EAE7E2]'
+                          }`}
+                        >
+                          {lvl.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
               <div className="p-4 space-y-2">
@@ -503,8 +603,18 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
             <section className="bg-[#FFFFFF] rounded-[14px] border border-[#EAE7E2] divide-y divide-[#F0EDE8]">
               <div className="p-4">
                 <h2 className="text-[13px] font-bold uppercase tracking-wider text-[#8A8A8A]">
-                  My Vitals
+                  My Vitals &amp; Location
                 </h2>
+              </div>
+
+              <div className="p-4 space-y-2">
+                <label className="block text-[14px] font-semibold text-[#1A1A1A]">
+                  Location
+                </label>
+                <LocationMapPicker
+                  value={draft.location}
+                  onChange={(loc) => setDraft((d) => ({ ...d, location: loc }))}
+                />
               </div>
 
               <div className="p-4 space-y-2">
@@ -774,7 +884,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
                 {profile.name}
               </h1>
               <p className="text-[13px] text-[#525252] truncate">
-                {profile.location?.city || user.email}
+                {profile.location?.displayName || profile.location?.city || user.email}
               </p>
             </div>
           </div>

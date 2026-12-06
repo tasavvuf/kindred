@@ -41,7 +41,18 @@ export const getMe = async (req, res, next) => {
 // POST /api/profile/onboarding - Complete the 4-step onboarding wizard
 export const completeOnboarding = async (req, res, next) => {
   try {
-    const { name, dob, gender, seekingGenders, location, vitals, prompts, media } = req.body;
+    const {
+      name,
+      dob,
+      gender,
+      seekingGenders,
+      location,
+      work,
+      education,
+      vitals,
+      prompts,
+      media,
+    } = req.body;
 
     if (!name || !dob || !gender) {
       return res.status(400).json({ message: 'Name, birthday, and gender are required.' });
@@ -68,7 +79,9 @@ export const completeOnboarding = async (req, res, next) => {
       name: name.trim(),
       dob: new Date(dob),
       gender,
-      location: location || { type: 'Point', coordinates: [0, 0] },
+      location: location || { type: 'Point', coordinates: [0, 0], displayName: '' },
+      work: work || { isVisible: true },
+      education: education || { highestDegreeLevel: 'NONE', isVisible: true },
       vitals: vitals || {},
       prompts: prompts.map((p, idx) => ({
         question: p.question,

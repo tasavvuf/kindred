@@ -30,12 +30,12 @@ export const YES_SOMETIMES_NO = [
   { value: 'NO', label: 'No' },
 ];
 
-export const EDUCATION_OPTIONS = [
-  'High School',
-  'Some College',
-  'Undergrad',
-  'Postgrad',
-  'Trade School',
+export const EDUCATION_LEVELS = [
+  { value: 'HIGH_SCHOOL', label: 'High School' },
+  { value: 'UNDERGRAD', label: 'Undergraduate' },
+  { value: 'POSTGRAD', label: 'Postgraduate' },
+  { value: 'DOCTORATE', label: 'Doctorate' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 export const ETHNICITY_OPTIONS = [

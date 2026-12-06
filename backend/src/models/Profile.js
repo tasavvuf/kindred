@@ -16,7 +16,29 @@ const profileSchema = new mongoose.Schema(
     location: {
       type: { type: String, enum: ['Point'], default: 'Point' },
       coordinates: { type: [Number], default: [0, 0] }, // [lng, lat]
-      city: String,
+      displayName: { type: String, trim: true }, // e.g., "Indiranagar, Bengaluru"
+      neighborhood: { type: String, trim: true },
+      city: { type: String, trim: true },
+      country: { type: String, trim: true },
+    },
+
+    // Optional Work Details -> renders as "{jobTitle} at {company}"
+    work: {
+      jobTitle: { type: String, trim: true, maxlength: 80 },
+      company: { type: String, trim: true, maxlength: 80 },
+      isVisible: { type: Boolean, default: true },
+    },
+
+    // Optional Education Details -> renders as "{degreeTitle} at {institution}"
+    education: {
+      degreeTitle: { type: String, trim: true, maxlength: 80 },
+      institution: { type: String, trim: true, maxlength: 100 },
+      highestDegreeLevel: {
+        type: String,
+        enum: ['HIGH_SCHOOL', 'UNDERGRAD', 'POSTGRAD', 'DOCTORATE', 'OTHER', 'NONE'],
+        default: 'NONE',
+      },
+      isVisible: { type: Boolean, default: true },
     },
 
     // Structured Vitals (Used for Free Filtering)
@@ -29,8 +51,6 @@ const profileSchema = new mongoose.Schema(
       familyPlans: { type: String, enum: ['WANTS_KIDS', 'NO_KIDS', 'OPEN', 'NOT_SURE'] },
       drinking: { type: String, enum: ['YES', 'SOMETIMES', 'NO'] },
       smoking: { type: String, enum: ['YES', 'SOMETIMES', 'NO'] },
-      education: String,
-      work: String,
       hometown: String,
       ethnicity: String,
       religion: String,
@@ -79,7 +99,12 @@ const profileSchema = new mongoose.Schema(
       familyPlans: [String],
       drinking: [String],
       smoking: [String],
-      education: [String],
+      educationLevels: [
+        {
+          type: String,
+          enum: ['HIGH_SCHOOL', 'UNDERGRAD', 'POSTGRAD', 'DOCTORATE', 'OTHER'],
+        },
+      ],
       ethnicities: [String],
       religions: [String],
 
