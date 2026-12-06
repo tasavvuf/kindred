@@ -59,3 +59,8 @@
 .safe-pb {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/* Warm monochrome look on free OpenStreetMap tiles (zero API keys) */
+.leaflet-tile-pane {
+  filter: grayscale(100%) brightness(1.04) contrast(0.92);
+}
