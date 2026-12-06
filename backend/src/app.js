@@ -31,6 +31,7 @@ app.use((req, res) => {
   });
 });
 
+
 // Centralized error handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
