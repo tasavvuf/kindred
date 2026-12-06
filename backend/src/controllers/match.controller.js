@@ -80,3 +80,23 @@ export const getMatchMessages = async (req, res, next) => {
     next(error);
   }
 };
+
+// DELETE /api/matches/:matchId - Unmatch & remove conversation
+export const unmatch = async (req, res, next) => {
+  try {
+    const myId = req.user.id;
+    const { matchId } = req.params;
+
+    const match = await Match.findById(matchId);
+    if (!match || !match.users.includes(myId)) {
+      return res.status(404).json({ message: 'Match not found.' });
+    }
+
+    await Message.deleteMany({ matchId });
+    await Match.deleteOne({ _id: matchId });
+
+    res.status(200).json({ unmatched: true });
+  } catch (error) {
+    next(error);
+  }
+};

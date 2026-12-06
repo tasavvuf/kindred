@@ -5,19 +5,57 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
+:root {
+  --bg-canvas: #F5F4F2;
+  --bg-surface: #FFFFFF;
+  --bg-rail: #1A1A1A;
+  --bg-outer: #EFECE8;
+  --border-hairline: #EAE7E2;
+  --ink-primary: #1A1A1A;
+  --ink-secondary: #525252;
+  --ink-muted: #8A8A8A;
+  --accent-primary: #67295F;
+  --accent-hover: #511E4A;
+  --badge-plum: #793A6E;
+  --badge-teal: #0E625E;
+  --tint-lavender: #F3EDF5;
+  --tint-mint: #CBE3DF;
+  --heart-outline: #8E7478;
+}
+
 @layer base {
-  body {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    overflow: hidden;
     font-family: var(--font-sans);
-    background-color: #F7F5F2;
-    color: #1A1A1A;
+    background-color: var(--bg-outer);
+    color: var(--ink-primary);
+  }
+
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-/* Hide scrollbars cleanly for horizontal vitals strips */
+.scrollbar-none::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.scrollbar-none,
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

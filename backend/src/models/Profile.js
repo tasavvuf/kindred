@@ -30,10 +30,21 @@ const profileSchema = new mongoose.Schema(
       drinking: { type: String, enum: ['YES', 'SOMETIMES', 'NO'] },
       smoking: { type: String, enum: ['YES', 'SOMETIMES', 'NO'] },
       education: String,
+      work: String,
+      hometown: String,
       ethnicity: String,
       religion: String,
       politics: String,
     },
+
+    // Optional Voice Prompt
+    voicePrompt: {
+      question: String,
+      durationSec: { type: Number, default: 18 },
+    },
+
+    // Fields the user toggled off from public profile visibility
+    hiddenFields: [String],
 
     // Embedded Media (Max 6 items - each gets its own _id so users can like a specific photo)
     media: [

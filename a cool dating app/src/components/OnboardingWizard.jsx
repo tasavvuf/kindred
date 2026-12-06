@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, MapPin, Plus, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { SPRING_SNAPPY } from '../lib/motion';
 import {
   GENDERS,
   SEEKING_GENDERS,
@@ -30,7 +32,6 @@ export default function OnboardingWizard({ user, onComplete }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Step 1: Identity & Location
   const [name, setName] = useState(user?.name || '');
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState('');
@@ -39,7 +40,6 @@ export default function OnboardingWizard({ user, onComplete }) {
   const [city, setCity] = useState('');
   const [locating, setLocating] = useState(false);
 
-  // Step 2: Vitals
   const [vitals, setVitals] = useState({
     heightCm: 170,
     datingIntention: '',
@@ -51,14 +51,12 @@ export default function OnboardingWizard({ user, onComplete }) {
     religion: '',
   });
 
-  // Step 3: 3 Prompts
   const [prompts, setPrompts] = useState([
     { question: FUN_PROMPTS[0], answer: '' },
     { question: FUN_PROMPTS[4], answer: '' },
     { question: FUN_PROMPTS[9], answer: '' },
   ]);
 
-  // Step 4: Photos (3 to 6)
   const [media, setMedia] = useState([]);
   const [uploading, setUploading] = useState(false);
 
@@ -199,402 +197,412 @@ export default function OnboardingWizard({ user, onComplete }) {
   };
 
   return (
-    <div className="max-w-[430px] mx-auto min-h-screen bg-[#FFFEFD] border-x border-[#E8E5E0] flex flex-col">
-      {/* Top 2px Progress Bar per DESIGN.md */}
-      <div className="w-full h-[2px] bg-[#E6E2DC]">
-        <div
-          className="h-full bg-[#1A1A1A] transition-all duration-200 ease-out"
-          style={{ width: `${(step / 4) * 100}%` }}
-        />
-      </div>
+    <div className="h-[100dvh] w-full bg-[#EFECE8] flex justify-center overflow-hidden">
+      <div className="w-full max-w-[460px] h-full bg-[#FFFFFF] md:border-x md:border-[#EAE7E2] flex flex-col relative">
+        {/* Thin 2px #1A1A1A progress bar */}
+        <div className="w-full h-[2px] bg-[#EAE7E2] shrink-0">
+          <div
+            className="h-full bg-[#1A1A1A] transition-all duration-200 ease-out"
+            style={{ width: `${(step / 4) * 100}%` }}
+          />
+        </div>
 
-      <div className="flex-1 px-6 pt-8 pb-28 overflow-y-auto">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#7A7A7A]">
-          Step {step} of 4
-        </p>
-        <h1 className="font-serif text-[28px] leading-[1.2] tracking-[-0.015em] text-[#1A1A1A] mt-2 mb-6">
-          {headlines[step]}
-        </h1>
+        <div className="flex-1 overflow-y-auto px-6 pt-8 pb-28">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#8A8A8A]">
+            Step {step} of 4
+          </p>
+          <h1 className="font-serif text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#1A1A1A] mt-2 mb-6">
+            {headlines[step]}
+          </h1>
 
-        {error && (
-          <div className="mb-5 p-3 rounded-[12px] bg-[#F4ECF3] border border-[#D45847]/40 text-[#D45847] text-[13px]">
-            {error}
-          </div>
-        )}
-
-        {/* STEP 1 */}
-        {step === 1 && (
-          <div className="space-y-6">
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-1">
-                First name
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your first name"
-                className="w-full py-2.5 bg-transparent border-b border-[#E6E2DC] focus:border-[#1A1A1A] focus:outline-none text-[16px] text-[#1A1A1A]"
-              />
+          {error && (
+            <div className="mb-5 p-3 rounded-[12px] bg-[#F3EDF5] border border-[#D45847]/40 text-[#D45847] text-[13px]">
+              {error}
             </div>
+          )}
 
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-1">
-                Birthday (must be 18+)
-              </label>
-              <input
-                type="date"
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                className="w-full py-2.5 bg-transparent border-b border-[#E6E2DC] focus:border-[#1A1A1A] focus:outline-none text-[16px] text-[#1A1A1A]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-2">
-                My gender
-              </label>
-              <div className="space-y-2">
-                {GENDERS.map((g) => (
-                  <button
-                    key={g.value}
-                    type="button"
-                    onClick={() => setGender(g.value)}
-                    className={`w-full flex items-center justify-between px-4 py-3 rounded-[12px] border text-[15px] font-medium transition cursor-pointer ${
-                      gender === g.value
-                        ? 'border-[#1A1A1A] bg-[#F7F5F2] text-[#1A1A1A]'
-                        : 'border-[#E6E2DC] bg-[#FFFEFD] text-[#484848]'
-                    }`}
-                  >
-                    <span>{g.label}</span>
-                    {gender === g.value && <Check className="w-4 h-4 text-[#67295F]" />}
-                  </button>
-                ))}
+          {step === 1 && (
+            <div className="space-y-6">
+              <div>
+                <label className="block text-[13px] font-semibold text-[#525252] mb-1">
+                  First name
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your first name"
+                  className="w-full py-2.5 bg-transparent border-b border-[#EAE7E2] focus:border-[#1A1A1A] focus:outline-none text-[16px] text-[#1A1A1A]"
+                />
               </div>
-            </div>
 
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-2">
-                Who I&apos;d like to date (multi-select)
-              </label>
-              <div className="space-y-2">
-                {SEEKING_GENDERS.map((g) => {
-                  const selected = seekingGenders.includes(g.value);
-                  return (
-                    <button
+              <div>
+                <label className="block text-[13px] font-semibold text-[#525252] mb-1">
+                  Birthday (must be 18+)
+                </label>
+                <input
+                  type="date"
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  className="w-full py-2.5 bg-transparent border-b border-[#EAE7E2] focus:border-[#1A1A1A] focus:outline-none text-[16px] text-[#1A1A1A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-semibold text-[#525252] mb-2">
+                  My gender
+                </label>
+                <div className="space-y-2">
+                  {GENDERS.map((g) => (
+                    <motion.button
                       key={g.value}
                       type="button"
-                      onClick={() => toggleSeeking(g.value)}
-                      className={`w-full flex items-center justify-between px-4 py-3 rounded-[12px] border text-[15px] font-medium transition cursor-pointer ${
-                        selected
-                          ? 'border-[#1A1A1A] bg-[#F7F5F2] text-[#1A1A1A]'
-                          : 'border-[#E6E2DC] bg-[#FFFEFD] text-[#484848]'
+                      whileTap={{ scale: 0.98 }}
+                      transition={SPRING_SNAPPY}
+                      onClick={() => setGender(g.value)}
+                      className={`w-full flex items-center justify-between px-4 py-3 rounded-[12px] border text-[15px] font-medium cursor-pointer ${
+                        gender === g.value
+                          ? 'border-[#1A1A1A] bg-[#F5F4F2] text-[#1A1A1A]'
+                          : 'border-[#EAE7E2] bg-[#FFFFFF] text-[#525252]'
                       }`}
                     >
                       <span>{g.label}</span>
-                      {selected && <Check className="w-4 h-4 text-[#67295F]" />}
-                    </button>
-                  );
-                })}
+                      {gender === g.value && <Check className="w-4 h-4 text-[#67295F]" />}
+                    </motion.button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-2">
-                Where do you live?
-              </label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="text"
-                  placeholder="Neighborhood or city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="flex-1 py-2.5 bg-transparent border-b border-[#E6E2DC] focus:border-[#1A1A1A] focus:outline-none text-[15px] text-[#1A1A1A]"
-                />
-                <button
-                  type="button"
-                  onClick={handleGetLocation}
-                  disabled={locating}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E6E2DC] bg-[#F7F5F2] text-[13px] font-semibold text-[#1A1A1A] cursor-pointer"
-                >
-                  <MapPin className="w-4 h-4 text-[#67295F]" />
-                  {locating ? 'Locating...' : 'Use GPS'}
-                </button>
-              </div>
-              {coordinates[0] !== 0 && (
-                <p className="text-[12px] text-[#097270] mt-2">
-                  GPS locked [{coordinates[0].toFixed(3)}, {coordinates[1].toFixed(3)}]
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2 */}
-        {step === 2 && (
-          <div className="space-y-5">
-            <div>
-              <div className="flex justify-between text-[13px] font-semibold text-[#484848] mb-2">
-                <span>Height</span>
-                <span className="text-[#1A1A1A]">{vitals.heightCm} cm</span>
-              </div>
-              <input
-                type="range"
-                min={140}
-                max={215}
-                value={vitals.heightCm}
-                onChange={(e) =>
-                  setVitals({ ...vitals, heightCm: Number(e.target.value) })
-                }
-                className="w-full accent-[#67295F]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-1.5">
-                Dating intention
-              </label>
-              <select
-                value={vitals.datingIntention}
-                onChange={(e) => setVitals({ ...vitals, datingIntention: e.target.value })}
-                className="w-full px-3.5 py-3 rounded-[12px] border border-[#E6E2DC] bg-[#FFFEFD] text-[15px]"
-              >
-                <option value="">Prefer not to say</option>
-                {DATING_INTENTIONS.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-1.5">
-                Family plans
-              </label>
-              <select
-                value={vitals.familyPlans}
-                onChange={(e) => setVitals({ ...vitals, familyPlans: e.target.value })}
-                className="w-full px-3.5 py-3 rounded-[12px] border border-[#E6E2DC] bg-[#FFFEFD] text-[15px]"
-              >
-                <option value="">Prefer not to say</option>
-                {FAMILY_PLANS.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[13px] font-semibold text-[#484848] mb-1.5">
-                  Drinking
+                <label className="block text-[13px] font-semibold text-[#525252] mb-2">
+                  Who I&apos;d like to date (multi-select)
                 </label>
-                <select
-                  value={vitals.drinking}
-                  onChange={(e) => setVitals({ ...vitals, drinking: e.target.value })}
-                  className="w-full px-3 py-3 rounded-[12px] border border-[#E6E2DC] bg-[#FFFEFD] text-[14px]"
-                >
-                  <option value="">Select</option>
-                  {YES_SOMETIMES_NO.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="space-y-2">
+                  {SEEKING_GENDERS.map((g) => {
+                    const selected = seekingGenders.includes(g.value);
+                    return (
+                      <motion.button
+                        key={g.value}
+                        type="button"
+                        whileTap={{ scale: 0.98 }}
+                        transition={SPRING_SNAPPY}
+                        onClick={() => toggleSeeking(g.value)}
+                        className={`w-full flex items-center justify-between px-4 py-3 rounded-[12px] border text-[15px] font-medium cursor-pointer ${
+                          selected
+                            ? 'border-[#1A1A1A] bg-[#F5F4F2] text-[#1A1A1A]'
+                            : 'border-[#EAE7E2] bg-[#FFFFFF] text-[#525252]'
+                        }`}
+                      >
+                        <span>{g.label}</span>
+                        {selected && <Check className="w-4 h-4 text-[#67295F]" />}
+                      </motion.button>
+                    );
+                  })}
+                </div>
               </div>
+
               <div>
-                <label className="block text-[13px] font-semibold text-[#484848] mb-1.5">
-                  Smoking
+                <label className="block text-[13px] font-semibold text-[#525252] mb-2">
+                  Where do you live?
                 </label>
-                <select
-                  value={vitals.smoking}
-                  onChange={(e) => setVitals({ ...vitals, smoking: e.target.value })}
-                  className="w-full px-3 py-3 rounded-[12px] border border-[#E6E2DC] bg-[#FFFEFD] text-[14px]"
-                >
-                  <option value="">Select</option>
-                  {YES_SOMETIMES_NO.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[13px] font-semibold text-[#484848] mb-1.5">
-                Education
-              </label>
-              <select
-                value={vitals.education}
-                onChange={(e) => setVitals({ ...vitals, education: e.target.value })}
-                className="w-full px-3.5 py-3 rounded-[12px] border border-[#E6E2DC] bg-[#FFFEFD] text-[15px]"
-              >
-                <option value="">Prefer not to say</option>
-                {EDUCATION_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[13px] font-semibold text-[#484848] mb-1.5">
-                  Ethnicity
-                </label>
-                <select
-                  value={vitals.ethnicity}
-                  onChange={(e) => setVitals({ ...vitals, ethnicity: e.target.value })}
-                  className="w-full px-3 py-3 rounded-[12px] border border-[#E6E2DC] bg-[#FFFEFD] text-[14px]"
-                >
-                  <option value="">Select</option>
-                  {ETHNICITY_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-[#484848] mb-1.5">
-                  Religion
-                </label>
-                <select
-                  value={vitals.religion}
-                  onChange={(e) => setVitals({ ...vitals, religion: e.target.value })}
-                  className="w-full px-3 py-3 rounded-[12px] border border-[#E6E2DC] bg-[#FFFEFD] text-[14px]"
-                >
-                  <option value="">Select</option>
-                  {RELIGION_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3 */}
-        {step === 3 && (
-          <div className="space-y-4">
-            {prompts.map((prompt, index) => (
-              <div
-                key={index}
-                className="p-4 rounded-[14px] bg-[#F7F5F2] border border-[#E6E2DC] space-y-2.5"
-              >
-                <select
-                  value={prompt.question}
-                  onChange={(e) => {
-                    const updated = [...prompts];
-                    updated[index] = { ...updated[index], question: e.target.value };
-                    setPrompts(updated);
-                  }}
-                  className="w-full px-3 py-2 rounded-[10px] border border-[#E6E2DC] bg-[#FFFEFD] text-[13px] font-semibold text-[#484848]"
-                >
-                  {FUN_PROMPTS.map((q) => (
-                    <option key={q} value={q}>
-                      {q}
-                    </option>
-                  ))}
-                </select>
-                <textarea
-                  rows={2}
-                  placeholder="Write your answer..."
-                  value={prompt.answer}
-                  onChange={(e) => {
-                    const updated = [...prompts];
-                    updated[index] = { ...updated[index], answer: e.target.value };
-                    setPrompts(updated);
-                  }}
-                  className="w-full px-3 py-2 rounded-[10px] border border-[#E6E2DC] bg-[#FFFEFD] font-serif text-[18px] leading-[1.3] text-[#1A1A1A] placeholder:text-[#7A7A7A] focus:outline-none focus:border-[#1A1A1A]"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* STEP 4 */}
-        {step === 4 && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2.5">
-              {media.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="relative aspect-[4/5] rounded-[12px] overflow-hidden border border-[#E6E2DC]"
-                >
-                  <img
-                    src={item.url}
-                    alt={`Photo ${idx + 1}`}
-                    className="w-full h-full object-cover"
+                <div className="flex items-center gap-3">
+                  <input
+                    type="text"
+                    placeholder="Neighborhood or city"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="flex-1 py-2.5 bg-transparent border-b border-[#EAE7E2] focus:border-[#1A1A1A] focus:outline-none text-[15px] text-[#1A1A1A]"
                   />
-                  <button
+                  <motion.button
                     type="button"
-                    onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#1A1A1A]/75 text-[#FFFEFD] flex items-center justify-center cursor-pointer"
+                    whileTap={{ scale: 0.94 }}
+                    transition={SPRING_SNAPPY}
+                    onClick={handleGetLocation}
+                    disabled={locating}
+                    className="flex items-center gap-1.5 px-3.5 h-10 rounded-full border border-[#EAE7E2] bg-[#F5F4F2] text-[13px] font-semibold text-[#1A1A1A] cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                    <MapPin className="w-4 h-4 text-[#67295F]" />
+                    {locating ? 'Locating...' : 'Use GPS'}
+                  </motion.button>
+                </div>
+                {coordinates[0] !== 0 && (
+                  <p className="text-[12px] text-[#0E625E] mt-2">
+                    GPS locked [{coordinates[0].toFixed(3)}, {coordinates[1].toFixed(3)}]
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-5">
+              <div>
+                <div className="flex justify-between text-[13px] font-semibold text-[#525252] mb-2">
+                  <span>Height</span>
+                  <span className="text-[#1A1A1A]">{vitals.heightCm} cm</span>
+                </div>
+                <input
+                  type="range"
+                  min={140}
+                  max={215}
+                  value={vitals.heightCm}
+                  onChange={(e) =>
+                    setVitals({ ...vitals, heightCm: Number(e.target.value) })
+                  }
+                  className="w-full accent-[#67295F]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
+                  Dating intention
+                </label>
+                <select
+                  value={vitals.datingIntention}
+                  onChange={(e) => setVitals({ ...vitals, datingIntention: e.target.value })}
+                  className="w-full px-3.5 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[15px]"
+                >
+                  <option value="">Prefer not to say</option>
+                  {DATING_INTENTIONS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
+                  Family plans
+                </label>
+                <select
+                  value={vitals.familyPlans}
+                  onChange={(e) => setVitals({ ...vitals, familyPlans: e.target.value })}
+                  className="w-full px-3.5 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[15px]"
+                >
+                  <option value="">Prefer not to say</option>
+                  {FAMILY_PLANS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
+                    Drinking
+                  </label>
+                  <select
+                    value={vitals.drinking}
+                    onChange={(e) => setVitals({ ...vitals, drinking: e.target.value })}
+                    className="w-full px-3 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[14px]"
+                  >
+                    <option value="">Select</option>
+                    {YES_SOMETIMES_NO.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
+                    Smoking
+                  </label>
+                  <select
+                    value={vitals.smoking}
+                    onChange={(e) => setVitals({ ...vitals, smoking: e.target.value })}
+                    className="w-full px-3 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[14px]"
+                  >
+                    <option value="">Select</option>
+                    {YES_SOMETIMES_NO.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
+                  Education
+                </label>
+                <select
+                  value={vitals.education}
+                  onChange={(e) => setVitals({ ...vitals, education: e.target.value })}
+                  className="w-full px-3.5 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[15px]"
+                >
+                  <option value="">Prefer not to say</option>
+                  {EDUCATION_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
+                    Ethnicity
+                  </label>
+                  <select
+                    value={vitals.ethnicity}
+                    onChange={(e) => setVitals({ ...vitals, ethnicity: e.target.value })}
+                    className="w-full px-3 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[14px]"
+                  >
+                    <option value="">Select</option>
+                    {ETHNICITY_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#525252] mb-1.5">
+                    Religion
+                  </label>
+                  <select
+                    value={vitals.religion}
+                    onChange={(e) => setVitals({ ...vitals, religion: e.target.value })}
+                    className="w-full px-3 py-3 rounded-[12px] border border-[#EAE7E2] bg-[#FFFFFF] text-[14px]"
+                  >
+                    <option value="">Select</option>
+                    {RELIGION_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-4">
+              {prompts.map((prompt, index) => (
+                <div
+                  key={index}
+                  className="p-4 rounded-[12px] bg-[#F5F4F2] border border-[#EAE7E2] space-y-2.5"
+                >
+                  <select
+                    value={prompt.question}
+                    onChange={(e) => {
+                      const updated = [...prompts];
+                      updated[index] = { ...updated[index], question: e.target.value };
+                      setPrompts(updated);
+                    }}
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#EAE7E2] bg-[#FFFFFF] text-[13px] font-semibold text-[#525252]"
+                  >
+                    {FUN_PROMPTS.map((q) => (
+                      <option key={q} value={q}>
+                        {q}
+                      </option>
+                    ))}
+                  </select>
+                  <textarea
+                    rows={2}
+                    placeholder="Write your answer..."
+                    value={prompt.answer}
+                    onChange={(e) => {
+                      const updated = [...prompts];
+                      updated[index] = { ...updated[index], answer: e.target.value };
+                      setPrompts(updated);
+                    }}
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#EAE7E2] bg-[#FFFFFF] font-serif text-[20px] font-semibold leading-[1.25] text-[#1A1A1A] placeholder:text-[#8A8A8A] focus:outline-none focus:border-[#1A1A1A]"
+                  />
                 </div>
               ))}
-
-              {media.length < 6 && (
-                <label className="aspect-[4/5] rounded-[12px] border border-dashed border-[#7A7A7A] bg-[#F7F5F2] flex flex-col items-center justify-center gap-1 text-[#484848] hover:border-[#67295F] hover:text-[#67295F] cursor-pointer">
-                  <Plus className="w-5 h-5" />
-                  <span className="text-[12px] font-semibold">
-                    {uploading ? 'Uploading...' : 'Add'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    disabled={uploading}
-                    onChange={handlePhotoUpload}
-                    className="hidden"
-                  />
-                </label>
-              )}
             </div>
-            <p className="text-[13px] text-[#7A7A7A]">
-              {media.length} of 6 added · minimum 3 required
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Floating circular Next/Finish action anchored bottom-right per DESIGN.md */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] px-6 py-4 bg-[#FFFEFD] border-t border-[#E6E2DC] flex items-center justify-between">
-        {step > 1 ? (
-          <button
-            type="button"
-            onClick={() => setStep((s) => s - 1)}
-            className="w-[44px] h-[44px] rounded-full border border-[#E6E2DC] flex items-center justify-center text-[#484848] hover:text-[#1A1A1A] cursor-pointer"
-            aria-label="Back"
-          >
-            <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
-          </button>
-        ) : (
-          <span className="text-[12px] text-[#7A7A7A]">Your profile stays private until complete</span>
-        )}
-
-        <button
-          type="button"
-          onClick={step < 4 ? handleNext : handleSubmit}
-          disabled={submitting || uploading}
-          className="w-[52px] h-[52px] rounded-full bg-[#67295F] hover:bg-[#521F4B] active:scale-95 text-[#FFFEFD] flex items-center justify-center transition duration-150 cursor-pointer disabled:opacity-50"
-          aria-label={step < 4 ? 'Next step' : 'Complete onboarding'}
-        >
-          {step < 4 ? (
-            <ArrowRight className="w-5 h-5" strokeWidth={2} />
-          ) : (
-            <Check className="w-5 h-5" strokeWidth={2} />
           )}
-        </button>
+
+          {step === 4 && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-2.5">
+                {media.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="relative aspect-[4/5] rounded-[12px] overflow-hidden border border-[#EAE7E2]"
+                  >
+                    <img
+                      src={item.url}
+                      alt={`Photo ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
+                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#1A1A1A]/75 text-[#FFFFFF] flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+
+                {media.length < 6 && (
+                  <label className="aspect-[4/5] rounded-[12px] border border-dashed border-[#8A8A8A] bg-[#F5F4F2] flex flex-col items-center justify-center gap-1 text-[#525252] hover:border-[#67295F] hover:text-[#67295F] cursor-pointer">
+                    <Plus className="w-5 h-5" />
+                    <span className="text-[12px] font-semibold">
+                      {uploading ? 'Uploading...' : 'Add'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      disabled={uploading}
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+              <p className="text-[13px] text-[#8A8A8A]">
+                {media.length} of 6 added · minimum 3 required
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Action Bar */}
+        <div className="px-6 py-4 bg-[#FFFFFF] border-t border-[#EAE7E2] flex items-center justify-between shrink-0 safe-pb">
+          {step > 1 ? (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.93 }}
+              transition={SPRING_SNAPPY}
+              onClick={() => setStep((s) => s - 1)}
+              className="w-[44px] h-[44px] rounded-full border border-[#EAE7E2] flex items-center justify-center text-[#525252] hover:text-[#1A1A1A] cursor-pointer"
+              aria-label="Back"
+            >
+              <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
+            </motion.button>
+          ) : (
+            <span className="text-[12px] text-[#8A8A8A]">
+              Your profile stays private until complete
+            </span>
+          )}
+
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.93 }}
+            transition={SPRING_SNAPPY}
+            onClick={step < 4 ? handleNext : handleSubmit}
+            disabled={submitting || uploading}
+            className="w-[52px] h-[52px] rounded-full bg-[#67295F] hover:bg-[#511E4A] text-[#FFFFFF] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+            aria-label={step < 4 ? 'Next step' : 'Complete onboarding'}
+          >
+            {step < 4 ? (
+              <ArrowRight className="w-5 h-5" strokeWidth={2} />
+            ) : (
+              <Check className="w-5 h-5" strokeWidth={2} />
+            )}
+          </motion.button>
+        </div>
       </div>
     </div>
   );
