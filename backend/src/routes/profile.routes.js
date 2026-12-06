@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { requireAuth } from '../middlewares/auth.middleware.js';
-import { getMyProfile, upsertMyProfile } from '../controllers/profile.controller.js';
+import {
+  getMyProfile,
+  upsertMyProfile,
+  completeOnboarding,
+  updatePreferences,
+} from '../controllers/profile.controller.js';
 
 const router = Router();
 
@@ -9,5 +14,7 @@ router.use(requireAuth);
 
 router.get('/me', getMyProfile);
 router.put('/me', upsertMyProfile);
+router.post('/onboarding', completeOnboarding);
+router.put('/preferences', updatePreferences);
 
 export default router;

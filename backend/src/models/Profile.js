@@ -30,6 +30,8 @@ const profileSchema = new mongoose.Schema(
       drinking: { type: String, enum: ['YES', 'SOMETIMES', 'NO'] },
       smoking: { type: String, enum: ['YES', 'SOMETIMES', 'NO'] },
       education: String,
+      ethnicity: String,
+      religion: String,
       politics: String,
     },
 
@@ -54,7 +56,7 @@ const profileSchema = new mongoose.Schema(
 
     // FREE Preferences & Dealbreakers
     preferences: {
-      seekingGenders: [{ type: String, enum: ['MAN', 'WOMAN', 'NON_BINARY'] }],
+      seekingGenders: [{ type: String, enum: ['MAN', 'WOMAN', 'NON_BINARY','ALL'] }],
       minAge: { type: Number, default: 18 },
       maxAge: { type: Number, default: 60 },
       maxDistanceKm: { type: Number, default: 50 },
@@ -64,6 +66,9 @@ const profileSchema = new mongoose.Schema(
       familyPlans: [String],
       drinking: [String],
       smoking: [String],
+      education: [String],
+      ethnicities: [String],
+      religions: [String],
 
       // If true = strict filter (hide anyone who doesn't match).
       // If false = soft preference (show them lower in the feed).
@@ -73,8 +78,18 @@ const profileSchema = new mongoose.Schema(
         datingIntention: { type: Boolean, default: true },
         height: { type: Boolean, default: false },
         familyPlans: { type: Boolean, default: false },
+        drinking: { type: Boolean, default: false },
         smoking: { type: Boolean, default: false },
+        education: { type: Boolean, default: false },
+        ethnicity: { type: Boolean, default: false },
+        religion: { type: Boolean, default: false },
       },
+    },
+
+    // Temporary discovery filters (separate from permanent preferences)
+    feedFilters: {
+      newHere: { type: Boolean, default: false },
+      activeToday: { type: Boolean, default: false },
     },
 
     lastActiveAt: { type: Date, default: Date.now },
