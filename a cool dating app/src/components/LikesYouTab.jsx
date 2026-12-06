@@ -40,14 +40,21 @@ export default function LikesYouTab({ onLikesCountChange, onMatched }) {
   const handleDecision = async (likeItem, action) => {
     setActing(true);
     try {
-      const res = await apiFetch('/api/interactions', {
-        method: 'POST',
-        body: JSON.stringify({
-          targetId: likeItem.sender.userId,
-          action,
-          targetItemType: likeItem.targetItemType || 'PROFILE',
-        }),
-      });
+      let res = null;
+      if (action === 'PASS') {
+        await apiFetch(`/api/likes-you/${likeItem._id}/dismiss`, {
+          method: 'POST',
+        });
+      } else {
+        res = await apiFetch('/api/interactions', {
+          method: 'POST',
+          body: JSON.stringify({
+            targetId: likeItem.sender.userId,
+            action: 'LIKE',
+            targetItemType: likeItem.targetItemType || 'PROFILE',
+          }),
+        });
+      }
 
       setLikes((prev) => {
         const next = prev.filter((l) => l._id !== likeItem._id);
@@ -56,7 +63,7 @@ export default function LikesYouTab({ onLikesCountChange, onMatched }) {
       });
       setSelectedLike(null);
 
-      if (action === 'LIKE' && res.matched) {
+      if (action === 'LIKE' && res?.matched) {
         onMatched?.({
           matchId: res.matchId,
           name: likeItem.sender.name,

@@ -19,9 +19,14 @@ import VaulSheet from './VaulSheet';
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 function MatchRow({ match, myUserId, selected, onSelect }) {
-  const isNew = !match.lastMessage;
-  const isYourTurn =
-    match.lastMessage && match.lastMessage.senderId !== myUserId;
+  const badge =
+    match.badge !== undefined
+      ? match.badge
+      : !match.lastMessage
+        ? 'START_CHAT'
+        : match.lastMessage.senderId !== myUserId
+          ? 'YOUR_TURN'
+          : null;
 
   return (
     <motion.button
@@ -49,12 +54,12 @@ function MatchRow({ match, myUserId, selected, onSelect }) {
             {match.partner?.name || 'Match'}
           </p>
 
-          {isNew && (
+          {badge === 'START_CHAT' && (
             <span className="px-2.5 py-0.5 rounded-full bg-[#0E625E] text-[#FFFFFF] text-[11px] font-semibold shrink-0">
               Start chat
             </span>
           )}
-          {!isNew && isYourTurn && (
+          {badge === 'YOUR_TURN' && (
             <span className="px-2.5 py-0.5 rounded-full bg-[#67295F] text-[#FFFFFF] text-[11px] font-semibold shrink-0">
               Your turn
             </span>

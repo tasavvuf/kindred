@@ -2,7 +2,24 @@ import Interaction from '../models/Interaction.js';
 import Match from '../models/Match.js';
 import Profile from '../models/Profile.js';
 
-// Helper to resolve a readable snapshot of the liked photo or prompt
+// Haversine distance in km for ?sort=nearby
+const distanceKmBetween = (coordsA = [0, 0], coordsB = [0, 0]) => {
+  const [lon1, lat1] = coordsA;
+  const [lon2, lat2] = coordsB;
+  if ((lon1 === 0 && lat1 === 0) || (lon2 === 0 && lat2 === 0)) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+// Helper to resolve a readable snapshot of the liked photo, prompt, or voice prompt
 const getItemSnapshot = (profile, targetItemType, targetItemId) => {
   if (!profile || !targetItemType) return null;
 
@@ -13,6 +30,13 @@ const getItemSnapshot = (profile, targetItemType, targetItemId) => {
     if (prompt) {
       return { itemType: 'PROMPT', snapshotText: prompt.question, answer: prompt.answer };
     }
+  }
+
+  if (targetItemType === 'VOICE_PROMPT' && profile.voicePrompt?.question) {
+    return {
+      itemType: 'VOICE_PROMPT',
+      snapshotText: profile.voicePrompt.question,
+    };
   }
 
   if (targetItemType === 'MEDIA') {
@@ -34,7 +58,9 @@ export const createInteraction = async (req, res, next) => {
     const { targetId, action, targetItemType, targetItemId, comment } = req.body;
 
     if (!targetId || !['LIKE', 'PASS'].includes(action)) {
-      return res.status(400).json({ message: 'targetId and valid action (LIKE or PASS) are required.' });
+      return res
+        .status(400)
+        .json({ message: 'targetId and valid action (LIKE or PASS) are required.' });
     }
 
     if (targetId === myId) {
@@ -48,7 +74,6 @@ export const createInteraction = async (req, res, next) => {
         { upsert: true, new: true }
       );
 
-      // If they had liked us, dismiss that incoming like as well
       await Interaction.updateOne(
         { actorId: targetId, targetId: myId, action: 'LIKE', status: 'PENDING' },
         { $set: { status: 'DISMISSED' } }
@@ -57,7 +82,6 @@ export const createInteraction = async (req, res, next) => {
       return res.status(200).json({ matched: false });
     }
 
-    // Save or update our LIKE
     const myInteraction = await Interaction.findOneAndUpdate(
       { actorId: myId, targetId },
       {
@@ -72,7 +96,6 @@ export const createInteraction = async (req, res, next) => {
       { upsert: true, new: true }
     );
 
-    // Check if target user already has a PENDING LIKE pointing at us
     const reverseLike = await Interaction.findOne({
       actorId: targetId,
       targetId: myId,
@@ -84,7 +107,6 @@ export const createInteraction = async (req, res, next) => {
       return res.status(200).json({ matched: false });
     }
 
-    // Mutual match! Update both interactions to MATCHED
     await Interaction.updateMany(
       { _id: { $in: [myInteraction._id, reverseLike._id] } },
       { $set: { status: 'MATCHED' } }
@@ -94,7 +116,6 @@ export const createInteraction = async (req, res, next) => {
     let match = await Match.findOne({ users: sortedUsers });
 
     if (!match) {
-      // Build opening context from whichever like triggered the conversation
       const contextInteraction = reverseLike.comment ? reverseLike : myInteraction;
       const contextRecipientProfile = await Profile.findOne({
         userId: contextInteraction.targetId,
@@ -150,11 +171,11 @@ export const undoLastPass = async (req, res, next) => {
   }
 };
 
-// GET /api/likes-you - Get all unblurred incoming PENDING likes
+// GET /api/likes-you?sort=recent|nearby|active - Get all unblurred incoming PENDING likes
 export const getLikesYou = async (req, res, next) => {
   try {
     const myId = req.user.id;
-    const sortBy = req.query.sort || 'recent'; // 'recent' | 'active'
+    const sortBy = req.query.sort || 'recent';
 
     const myProfile = await Profile.findOne({ userId: myId }).lean();
     const incomingLikes = await Interaction.find({
@@ -176,7 +197,7 @@ export const getLikesYou = async (req, res, next) => {
 
     const profileByUserId = new Map(senderProfiles.map((p) => [p.userId, p]));
 
-    let likes = incomingLikes
+    const likes = incomingLikes
       .map((like) => {
         const sender = profileByUserId.get(like.actorId);
         if (!sender) return null;
@@ -187,12 +208,19 @@ export const getLikesYou = async (req, res, next) => {
           like.targetItemId
         );
 
+        const distanceKm = distanceKmBetween(
+          myProfile?.location?.coordinates,
+          sender.location?.coordinates
+        );
+
         return {
           _id: like._id,
           createdAt: like.createdAt,
           comment: like.comment || '',
           targetItemType: like.targetItemType,
           likedItem,
+          distanceKm:
+            distanceKm < Number.MAX_SAFE_INTEGER ? Math.round(distanceKm) : null,
           sender,
         };
       })
@@ -202,9 +230,44 @@ export const getLikesYou = async (req, res, next) => {
       likes.sort(
         (a, b) => new Date(b.sender.lastActiveAt) - new Date(a.sender.lastActiveAt)
       );
+    } else if (sortBy === 'nearby') {
+      likes.sort(
+        (a, b) =>
+          (a.distanceKm ?? Number.MAX_SAFE_INTEGER) -
+          (b.distanceKm ?? Number.MAX_SAFE_INTEGER)
+      );
     }
 
     res.status(200).json({ likes });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/likes-you/:id/dismiss - Dismiss an incoming PENDING like
+export const dismissIncomingLike = async (req, res, next) => {
+  try {
+    const myId = req.user.id;
+    const { id } = req.params;
+
+    const like = await Interaction.findOneAndUpdate(
+      { _id: id, targetId: myId, action: 'LIKE', status: 'PENDING' },
+      { $set: { status: 'DISMISSED' } },
+      { new: true }
+    );
+
+    if (!like) {
+      return res.status(404).json({ message: 'Incoming like not found.' });
+    }
+
+    // Also record a PASS so the dismissed person doesn't immediately reappear in Discover
+    await Interaction.findOneAndUpdate(
+      { actorId: myId, targetId: like.actorId },
+      { $set: { action: 'PASS', status: 'DISMISSED', comment: '' } },
+      { upsert: true }
+    );
+
+    res.status(200).json({ dismissed: true, id: like._id });
   } catch (error) {
     next(error);
   }

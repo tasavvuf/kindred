@@ -35,11 +35,18 @@ export const getMatches = async (req, res, next) => {
           readAt: null,
         });
 
+        const badge = !lastMessage
+          ? 'START_CHAT'
+          : lastMessage.senderId !== myId
+            ? 'YOUR_TURN'
+            : null;
+
         return {
           ...match,
           partner: profileMap.get(partnerId) || null,
           lastMessage,
           unreadCount,
+          badge,
         };
       })
     );

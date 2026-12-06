@@ -6,8 +6,11 @@ const interactionSchema = new mongoose.Schema(
     targetId: { type: String, required: true }, // Who received it
     action: { type: String, enum: ['LIKE', 'PASS'], required: true },
 
-    // Which specific photo or prompt they liked
-    targetItemType: { type: String, enum: ['MEDIA', 'PROMPT', 'PROFILE'] },
+    // Which specific photo, prompt, or voice prompt they liked
+    targetItemType: {
+      type: String,
+      enum: ['MEDIA', 'PROMPT', 'VOICE_PROMPT', 'PROFILE'],
+    },
     targetItemId: { type: mongoose.Schema.Types.ObjectId },
     comment: { type: String, maxlength: 300 }, // Opening message attached to the like
 

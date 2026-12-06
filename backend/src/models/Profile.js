@@ -40,6 +40,8 @@ const profileSchema = new mongoose.Schema(
     // Optional Voice Prompt
     voicePrompt: {
       question: String,
+      audioUrl: String,
+      publicId: String,
       durationSec: { type: Number, default: 18 },
     },
 

@@ -72,6 +72,17 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const [voiceQuestion, setVoiceQuestion] = useState(
     profile?.voicePrompt?.question || VOICE_PROMPTS[0]
   );
+  const [voiceAudioUrl, setVoiceAudioUrl] = useState(
+    profile?.voicePrompt?.audioUrl || ''
+  );
+  const [voicePublicId, setVoicePublicId] = useState(
+    profile?.voicePrompt?.publicId || ''
+  );
+  const [voiceDuration, setVoiceDuration] = useState(
+    profile?.voicePrompt?.durationSec || 18
+  );
+  const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
   const [savingVoice, setSavingVoice] = useState(false);
 
   // Edit profile draft state
@@ -104,19 +115,55 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
     });
   };
 
+  const handleAudioUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAudio(true);
+    setVoiceError('');
+    try {
+      const sig = await apiFetch('/api/upload/signature', { method: 'POST' });
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('api_key', sig.apiKey);
+      fd.append('timestamp', sig.timestamp);
+      fd.append('signature', sig.signature);
+      fd.append('folder', sig.folder);
+      const res = await fetch(
+        `https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`,
+        { method: 'POST', body: fd }
+      );
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error?.message || 'Audio upload failed');
+      setVoiceAudioUrl(d.secure_url);
+      setVoicePublicId(d.public_id);
+      if (d.duration) setVoiceDuration(Math.min(30, Math.max(3, Math.round(d.duration))));
+    } catch (err) {
+      setVoiceError(err.message || 'Audio upload failed');
+    } finally {
+      setUploadingAudio(false);
+      e.target.value = '';
+    }
+  };
+
   const handleSaveVoicePrompt = async () => {
     setSavingVoice(true);
+    setVoiceError('');
     try {
       const data = await apiFetch('/api/profile/me', {
         method: 'PUT',
         body: JSON.stringify({
-          voicePrompt: { question: voiceQuestion, durationSec: 18 },
+          voicePrompt: {
+            question: voiceQuestion,
+            audioUrl: voiceAudioUrl || undefined,
+            publicId: voicePublicId || undefined,
+            durationSec: voiceDuration,
+          },
         }),
       });
       onProfileUpdate(data.profile);
       setVoiceOpen(false);
     } catch (err) {
-      console.error(err);
+      setVoiceError(err.message || 'Could not save voice prompt');
     } finally {
       setSavingVoice(false);
     }
@@ -826,12 +873,17 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         open={voiceOpen}
         onOpenChange={setVoiceOpen}
         title="Add Voice Prompt"
-        description="Choose a voice prompt to display on your profile."
+        description="Choose a voice prompt and upload an audio clip."
       >
-        <div className="px-5 pb-6 pt-2 space-y-4">
+        <div className="px-5 pb-6 pt-2 space-y-4 overflow-y-auto">
           <h2 className="font-serif text-[22px] font-semibold text-[#1A1A1A]">
             Choose a Voice Prompt
           </h2>
+          {voiceError && (
+            <div className="p-3 rounded-[12px] bg-[#F3EDF5] text-[#D45847] text-[13px]">
+              {voiceError}
+            </div>
+          )}
           <div className="space-y-2">
             {VOICE_PROMPTS.map((q) => (
               <button
@@ -848,12 +900,31 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
               </button>
             ))}
           </div>
+
+          <label className="w-full py-3 px-4 rounded-[12px] border border-dashed border-[#8A8A8A] bg-[#F5F4F2] flex items-center justify-between text-[13px] font-semibold text-[#525252] cursor-pointer">
+            <span>
+              {uploadingAudio
+                ? 'Uploading audio to Cloudinary...'
+                : voiceAudioUrl
+                  ? 'Audio uploaded (tap to replace)'
+                  : 'Upload audio clip (mp3, m4a, wav)'}
+            </span>
+            <Mic className="w-4 h-4 text-[#67295F]" />
+            <input
+              type="file"
+              accept="audio/*"
+              disabled={uploadingAudio}
+              onChange={handleAudioUpload}
+              className="hidden"
+            />
+          </label>
+
           <motion.button
             type="button"
             whileTap={{ scale: 0.95 }}
             transition={SPRING_SNAPPY}
             onClick={handleSaveVoicePrompt}
-            disabled={savingVoice}
+            disabled={savingVoice || uploadingAudio}
             className="w-full h-[48px] rounded-full bg-[#67295F] hover:bg-[#511E4A] text-[#FFFFFF] text-[15px] font-semibold cursor-pointer disabled:opacity-50"
           >
             {savingVoice ? 'Saving...' : 'Save Voice Prompt'}

@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { getMe } from '../controllers/profile.controller.js';
-import { getLikesYou } from '../controllers/interaction.controller.js';
+import {
+  dismissIncomingLike,
+  getLikesYou,
+} from '../controllers/interaction.controller.js';
 import profileRoutes from './profile.routes.js';
 import uploadRoutes from './upload.routes.js';
 import feedRoutes from './feed.routes.js';
@@ -23,6 +26,7 @@ router.get('/me', requireAuth, getMe);
 
 // Unblurred Likes You inbox
 router.get('/likes-you', requireAuth, getLikesYou);
+router.post('/likes-you/:id/dismiss', requireAuth, dismissIncomingLike);
 
 // Feature route modules
 router.use('/profile', profileRoutes);

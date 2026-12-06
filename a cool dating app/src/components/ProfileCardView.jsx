@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
   Baby,
   Briefcase,
@@ -13,8 +13,8 @@ import {
   Play,
   Sparkles,
   Wine,
-} from 'lucide-react';
-import { SPRING_BOUNCY, SPRING_SNAPPY } from '../lib/motion';
+} from "lucide-react";
+import { SPRING_BOUNCY, SPRING_SNAPPY } from "../lib/motion";
 import {
   formatFamilyPlans,
   formatGender,
@@ -22,7 +22,7 @@ import {
   formatHeight,
   formatIntention,
   getAgeFromDob,
-} from '../utils/formatters';
+} from "../utils/formatters";
 
 function HeartFab({ onClick, label }) {
   const [popped, setPopped] = useState(false);
@@ -39,12 +39,12 @@ function HeartFab({ onClick, label }) {
         setTimeout(() => setPopped(false), 320);
         onClick();
       }}
-      aria-label={label || 'Like item'}
+      aria-label={label || "Like item"}
       className="absolute bottom-3 right-3 w-[44px] h-[44px] rounded-full bg-[#FFFFFF] border border-[#EAE7E2] shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer"
     >
       <Heart
         className={`w-5 h-5 transition-colors ${
-          popped ? 'text-[#67295F] fill-[#67295F]' : 'text-[#8E7478]'
+          popped ? "text-[#67295F] fill-[#67295F]" : "text-[#8E7478]"
         }`}
         strokeWidth={1.75}
       />
@@ -61,7 +61,10 @@ function PhotoCard({ photo, onLike }) {
         alt="Profile"
         className="w-full aspect-[4/5] object-cover block"
       />
-      <HeartFab onClick={onLike ? () => onLike('MEDIA', photo) : null} label="Like photo" />
+      <HeartFab
+        onClick={onLike ? () => onLike("MEDIA", photo) : null}
+        label="Like photo"
+      />
     </div>
   );
 }
@@ -70,31 +73,57 @@ function PromptCard({ prompt, onLike }) {
   if (!prompt) return null;
   return (
     <div className="relative bg-[#FFFFFF] p-6 pb-14 rounded-[12px] border border-[#EAE7E2]">
-      <p className="text-[13px] font-semibold text-[#3A3A3A]">{prompt.question}</p>
+      <p className="text-[13px] font-semibold text-[#3A3A3A]">
+        {prompt.question}
+      </p>
       <p className="font-serif text-[25px] sm:text-[27px] font-semibold leading-[1.22] tracking-[-0.02em] text-[#1A1A1A] mt-3">
         {prompt.answer}
       </p>
-      <HeartFab onClick={onLike ? () => onLike('PROMPT', prompt) : null} label="Like prompt" />
+      <HeartFab
+        onClick={onLike ? () => onLike("PROMPT", prompt) : null}
+        label="Like prompt"
+      />
     </div>
   );
 }
 
-const WAVE_BARS = [14, 24, 18, 30, 22, 28, 16, 26, 20, 32, 18, 24, 14, 22, 16, 28, 18, 12];
+const WAVE_BARS = [
+  14, 24, 18, 30, 22, 28, 16, 26, 20, 32, 18, 24, 14, 22, 16, 28, 18, 12,
+];
 
 function VoicePromptCard({ voicePrompt, onLike }) {
   const [playing, setPlaying] = useState(false);
+  const audioRef = useRef(null);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) {
+      audioRef.current?.pause();
+      return;
+    }
+    if (voicePrompt?.audioUrl && audioRef.current) {
+      audioRef.current.play().catch(() => {});
+      return;
+    }
     const timer = setTimeout(() => setPlaying(false), 6000);
     return () => clearTimeout(timer);
-  }, [playing]);
+  }, [playing, voicePrompt?.audioUrl]);
 
   if (!voicePrompt?.question) return null;
 
   return (
     <div className="relative bg-[#FFFFFF] p-6 pb-14 rounded-[12px] border border-[#EAE7E2]">
-      <p className="text-[13px] font-semibold text-[#3A3A3A]">{voicePrompt.question}</p>
+      <p className="text-[13px] font-semibold text-[#3A3A3A]">
+        {voicePrompt.question}
+      </p>
+
+      {voicePrompt.audioUrl && (
+        <audio
+          ref={audioRef}
+          src={voicePrompt.audioUrl}
+          onEnded={() => setPlaying(false)}
+          className="hidden"
+        />
+      )}
 
       <div className="mt-4 flex items-center gap-3.5 bg-[#F3EDF5] rounded-[12px] px-3.5 py-3">
         <motion.button
@@ -102,7 +131,7 @@ function VoicePromptCard({ voicePrompt, onLike }) {
           whileTap={{ scale: 0.93 }}
           transition={SPRING_SNAPPY}
           onClick={() => setPlaying((p) => !p)}
-          aria-label={playing ? 'Pause voice prompt' : 'Play voice prompt'}
+          aria-label={playing ? "Pause voice prompt" : "Play voice prompt"}
           className="w-[44px] h-[44px] rounded-full bg-[#67295F] hover:bg-[#511E4A] text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer"
         >
           {playing ? (
@@ -118,12 +147,23 @@ function VoicePromptCard({ voicePrompt, onLike }) {
               key={idx}
               animate={
                 playing
-                  ? { height: [height * 0.5, height, height * 0.4, height * 0.85] }
+                  ? {
+                      height: [
+                        height * 0.5,
+                        height,
+                        height * 0.4,
+                        height * 0.85,
+                      ],
+                    }
                   : { height }
               }
               transition={
                 playing
-                  ? { repeat: Infinity, duration: 0.7 + (idx % 4) * 0.12, ease: 'easeInOut' }
+                  ? {
+                      repeat: Infinity,
+                      duration: 0.7 + (idx % 4) * 0.12,
+                      ease: "easeInOut",
+                    }
                   : { duration: 0.2 }
               }
               className="w-[3px] rounded-full bg-[#67295F]"
@@ -133,14 +173,19 @@ function VoicePromptCard({ voicePrompt, onLike }) {
         </div>
 
         <span className="text-[12px] font-semibold text-[#67295F] tabular-nums shrink-0">
-          0:{String(voicePrompt.durationSec || 18).padStart(2, '0')}
+          0:{String(voicePrompt.durationSec || 18).padStart(2, "0")}
         </span>
       </div>
 
       <HeartFab
         onClick={
           onLike
-            ? () => onLike('PROMPT', { _id: undefined, question: voicePrompt.question, answer: 'Voice note' })
+            ? () =>
+                onLike("VOICE_PROMPT", {
+                  _id: undefined,
+                  question: voicePrompt.question,
+                  answer: "Voice note",
+                })
             : null
         }
         label="Like voice prompt"
@@ -161,63 +206,69 @@ export default function ProfileCardView({ profile, onLikeItem }) {
   const topStripItems = [
     age ? `${age}` : null,
     formatGender(profile.gender),
-    !hidden.has('heightCm') ? formatHeight(vitals.heightCm) : null,
+    !hidden.has("heightCm") ? formatHeight(vitals.heightCm) : null,
     profile.location?.city ||
       (profile.distanceKm != null ? `${profile.distanceKm} km away` : null),
   ].filter(Boolean);
 
   const beliefsValue = [
-    !hidden.has('religion') ? vitals.religion : null,
-    !hidden.has('politics') ? vitals.politics : null,
+    !hidden.has("religion") ? vitals.religion : null,
+    !hidden.has("politics") ? vitals.politics : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(" · ");
 
   const stackedVitals = [
-    { key: 'work', icon: Briefcase, value: !hidden.has('work') ? vitals.work : null },
     {
-      key: 'education',
+      key: "work",
+      icon: Briefcase,
+      value: !hidden.has("work") ? vitals.work : null,
+    },
+    {
+      key: "education",
       icon: GraduationCap,
-      value: !hidden.has('education') ? vitals.education : null,
+      value: !hidden.has("education") ? vitals.education : null,
     },
-    { key: 'beliefs', icon: Sparkles, value: beliefsValue || null },
+    { key: "beliefs", icon: Sparkles, value: beliefsValue || null },
     {
-      key: 'hometown',
+      key: "hometown",
       icon: Home,
-      value: !hidden.has('hometown') ? vitals.hometown : null,
+      value: !hidden.has("hometown") ? vitals.hometown : null,
     },
     {
-      key: 'datingIntention',
+      key: "datingIntention",
       icon: HeartHandshake,
-      value: !hidden.has('datingIntention')
+      value: !hidden.has("datingIntention")
         ? formatIntention(vitals.datingIntention)
         : null,
     },
     {
-      key: 'familyPlans',
+      key: "familyPlans",
       icon: Baby,
-      value: !hidden.has('familyPlans') ? formatFamilyPlans(vitals.familyPlans) : null,
+      value: !hidden.has("familyPlans")
+        ? formatFamilyPlans(vitals.familyPlans)
+        : null,
     },
     {
-      key: 'drinking',
+      key: "drinking",
       icon: Wine,
       value:
-        !hidden.has('drinking') && vitals.drinking
+        !hidden.has("drinking") && vitals.drinking
           ? `Drinks: ${formatHabit(vitals.drinking)}`
           : null,
     },
     {
-      key: 'smoking',
+      key: "smoking",
       icon: Cigarette,
       value:
-        !hidden.has('smoking') && vitals.smoking
+        !hidden.has("smoking") && vitals.smoking
           ? `Smokes: ${formatHabit(vitals.smoking)}`
           : null,
     },
     {
-      key: 'ethnicity',
+      key: "ethnicity",
       icon: Globe,
-      value: !hidden.has('ethnicity') ? vitals.ethnicity : null,
+      value: !hidden.has("ethnicity") ? vitals.ethnicity : null,
     },
   ].filter((row) => row.value);
 
@@ -235,7 +286,7 @@ export default function ProfileCardView({ profile, onLikeItem }) {
                 <div
                   key={idx}
                   className={`shrink-0 text-[14px] font-medium text-[#1A1A1A] ${
-                    idx > 0 ? 'pl-3 ml-3 border-l border-[#EAE7E2]' : ''
+                    idx > 0 ? "pl-3 ml-3 border-l border-[#EAE7E2]" : ""
                   }`}
                 >
                   {item}
@@ -250,10 +301,13 @@ export default function ProfileCardView({ profile, onLikeItem }) {
               <div
                 key={row.key}
                 className={`flex items-center gap-3 px-4 py-3 text-[14px] font-medium text-[#525252] ${
-                  idx > 0 ? 'border-t border-[#F0EDE8]' : ''
+                  idx > 0 ? "border-t border-[#F0EDE8]" : ""
                 }`}
               >
-                <Icon className="w-4 h-4 text-[#525252] shrink-0" strokeWidth={1.75} />
+                <Icon
+                  className="w-4 h-4 text-[#525252] shrink-0"
+                  strokeWidth={1.75}
+                />
                 <span>{row.value}</span>
               </div>
             );
