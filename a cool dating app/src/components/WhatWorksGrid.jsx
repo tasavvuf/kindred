@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Camera, HeartHandshake, MessageSquare, Sparkles } from 'lucide-react';
+import { Camera, HeartHandshake, MessageSquare, Star } from 'lucide-react';
 
 const GUIDE_CARDS = [
   {
@@ -12,7 +12,7 @@ const GUIDE_CARDS = [
     title: 'Give them a hook',
     subtitle: 'Specific, playful prompt answers make starting a chat effortless.',
     img: '/assets/illus-guide-prompts.png',
-    fallback: Sparkles,
+    fallback: Star,
   },
   {
     title: 'Match with intent',

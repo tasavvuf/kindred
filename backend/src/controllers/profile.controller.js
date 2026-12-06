@@ -177,6 +177,24 @@ export const upsertMyProfile = async (req, res, next) => {
   try {
     const { userId, emailHash, ...profileFields } = req.body;
 
+    if (profileFields.media !== undefined) {
+      if (
+        !Array.isArray(profileFields.media) ||
+        profileFields.media.length < 3 ||
+        profileFields.media.length > 6
+      ) {
+        return res
+          .status(400)
+          .json({ message: 'Please keep between 3 and 6 photos on your profile.' });
+      }
+      profileFields.media = profileFields.media.map((m, idx) => ({
+        url: m.url,
+        publicId: m.publicId,
+        mediaType: m.mediaType || 'IMAGE',
+        position: idx,
+      }));
+    }
+
     const updateData = {
       ...profileFields,
       userId: req.user.id,

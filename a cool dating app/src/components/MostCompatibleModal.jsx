@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Sparkles } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { SPRING_BOUNCY, SPRING_SNAPPY, SPRING_SMOOTH } from '../lib/motion';
 
 const SLIDES = [
@@ -56,7 +56,7 @@ export default function MostCompatibleModal({ open, onClose }) {
                 />
               ) : (
                 <div className="w-20 h-20 rounded-full bg-[#F3EDF5] flex items-center justify-center text-[#67295F]">
-                  <Sparkles className="w-8 h-8" strokeWidth={1.75} />
+                  <Star className="w-8 h-8" strokeWidth={1.75} />
                 </div>
               )}
             </div>
@@ -136,7 +136,7 @@ export function CuratedStandoutsTab({ onOpenCompatibleModal, onOpenDiscover }) {
             />
           ) : (
             <div className="w-16 h-16 rounded-full bg-[#F3EDF5] flex items-center justify-center text-[#67295F]">
-              <Sparkles className="w-7 h-7" strokeWidth={1.75} />
+              <Star className="w-7 h-7" strokeWidth={1.75} />
             </div>
           )}
         </div>

@@ -7,7 +7,7 @@ import {
   MoreHorizontal,
   ShieldAlert,
   SlidersHorizontal,
-  Sparkles,
+  Star,
   Undo2,
   X,
 } from 'lucide-react';
@@ -385,7 +385,7 @@ export default function DiscoverFeed({
             }}
             className="w-full py-3.5 px-3 rounded-[12px] hover:bg-[#F5F4F2] flex items-center gap-3 text-[15px] font-medium text-[#1A1A1A] cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-[#67295F]" strokeWidth={1.75} />
+            <Star className="w-4 h-4 text-[#67295F]" strokeWidth={1.75} />
             <span>How Compatibility Works</span>
           </button>
           <button

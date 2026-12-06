@@ -3,7 +3,9 @@ import { motion } from 'motion/react';
 import {
   ArrowLeft,
   BookOpen,
+  ChevronLeft,
   ChevronRight,
+  GripVertical,
   HelpCircle,
   LogOut,
   Mic,
@@ -109,6 +111,26 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [dragIdx, setDragIdx] = useState(null);
+  const [dragOverIdx, setDragOverIdx] = useState(null);
+
+  const reorderMedia = (fromIdx, toIdx) => {
+    if (
+      fromIdx === null ||
+      toIdx === null ||
+      fromIdx === toIdx ||
+      toIdx < 0 ||
+      toIdx >= draft.media.length
+    ) {
+      return;
+    }
+    setDraft((prev) => {
+      const next = [...prev.media];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return { ...prev, media: next };
+    });
+  };
 
   const handleSignOut = async () => {
     disconnectSocket();
@@ -214,6 +236,10 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   };
 
   const handleSaveEdit = async () => {
+    if (draft.media.length < 3 || draft.media.length > 6) {
+      setEditError('Please keep between 3 and 6 photos on your profile.');
+      return;
+    }
     setSavingEdit(true);
     setEditError('');
     try {
@@ -226,7 +252,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
           education: draft.education,
           vitals: draft.vitals,
           prompts: draft.prompts,
-          media: draft.media,
+          media: draft.media.map((m, idx) => ({ ...m, position: idx })),
           hiddenFields: draft.hiddenFields,
         }),
       });
@@ -309,29 +335,98 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
 
             {/* 1. Photos & Prompts */}
             <section className="bg-[#FFFFFF] rounded-[14px] border border-[#EAE7E2] p-4 space-y-4">
-              <h2 className="text-[13px] font-bold uppercase tracking-wider text-[#8A8A8A]">
-                Photos &amp; Prompts
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-[13px] font-bold uppercase tracking-wider text-[#8A8A8A]">
+                  Photos &amp; Prompts
+                </h2>
+                <span className="text-[11px] font-medium text-[#8A8A8A]">
+                  Drag to reorder · {draft.media.length}/6 (min 3)
+                </span>
+              </div>
 
               <div className="grid grid-cols-3 gap-2">
                 {draft.media.map((m, idx) => (
                   <div
-                    key={idx}
-                    className="relative aspect-[4/5] rounded-[10px] overflow-hidden border border-[#EAE7E2]"
+                    key={m.url + idx}
+                    draggable
+                    onDragStart={() => setDragIdx(idx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (dragOverIdx !== idx) setDragOverIdx(idx);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      reorderMedia(dragIdx, idx);
+                      setDragIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    className={`relative aspect-[4/5] rounded-[10px] overflow-hidden border transition-all cursor-grab active:cursor-grabbing ${
+                      dragOverIdx === idx && dragIdx !== idx
+                        ? 'border-[#67295F] ring-2 ring-[#67295F]'
+                        : dragIdx === idx
+                          ? 'opacity-60 border-[#1A1A1A]'
+                          : 'border-[#EAE7E2]'
+                    }`}
                   >
-                    <img src={m.url} alt="" className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDraft((p) => ({
-                          ...p,
-                          media: p.media.filter((_, i) => i !== idx),
-                        }))
-                      }
-                      className="absolute top-1 right-1 w-6 h-6 rounded-full bg-[#1A1A1A]/75 text-[#FFFFFF] flex items-center justify-center cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                    <img
+                      src={m.url}
+                      alt={`Photo ${idx + 1}`}
+                      draggable={false}
+                      className="w-full h-full object-cover select-none"
+                    />
+
+                    {/* Main badge / drag handle */}
+                    <div className="absolute top-1 left-1 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#1A1A1A]/75 text-[#FFFFFF] text-[10px] font-semibold">
+                      <GripVertical className="w-2.5 h-2.5" />
+                      <span>{idx === 0 ? 'Main' : idx + 1}</span>
+                    </div>
+
+                    {/* Remove button (locked at minimum 3 photos) */}
+                    {draft.media.length > 3 && (
+                      <button
+                        type="button"
+                        aria-label={`Remove photo ${idx + 1}`}
+                        onClick={() =>
+                          setDraft((p) => ({
+                            ...p,
+                            media: p.media.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-[#1A1A1A]/75 text-[#FFFFFF] flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    {/* Touch/keyboard reorder arrows */}
+                    <div className="absolute bottom-1 inset-x-1 flex items-center justify-between">
+                      {idx > 0 ? (
+                        <button
+                          type="button"
+                          aria-label="Move photo earlier"
+                          onClick={() => reorderMedia(idx, idx - 1)}
+                          className="w-6 h-6 rounded-full bg-[#FFFFFF]/90 text-[#1A1A1A] flex items-center justify-center cursor-pointer"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                      {idx < draft.media.length - 1 && (
+                        <button
+                          type="button"
+                          aria-label="Move photo later"
+                          onClick={() => reorderMedia(idx, idx + 1)}
+                          className="w-6 h-6 rounded-full bg-[#FFFFFF]/90 text-[#1A1A1A] flex items-center justify-center cursor-pointer"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
                 {draft.media.length < 6 && (

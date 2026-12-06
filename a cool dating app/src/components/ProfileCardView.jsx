@@ -11,7 +11,7 @@ import {
   Home,
   Pause,
   Play,
-  Sparkles,
+  Star,
   Wine,
 } from "lucide-react";
 import { SPRING_BOUNCY, SPRING_SNAPPY } from "../lib/motion";
@@ -237,7 +237,7 @@ export default function ProfileCardView({ profile, onLikeItem }) {
       icon: GraduationCap,
       value: educationLabel,
     },
-    { key: "beliefs", icon: Sparkles, value: beliefsValue || null },
+    { key: "beliefs", icon: Star, value: beliefsValue || null },
     {
       key: "hometown",
       icon: Home,

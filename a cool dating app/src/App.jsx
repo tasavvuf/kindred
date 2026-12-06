@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
-import { Compass, Heart, MessageCircle, Sparkles, User } from 'lucide-react';
+import { Compass, Heart, MessageCircle, Star, User } from 'lucide-react';
 import { authClient } from './lib/auth-client';
 import { apiFetch } from './lib/api';
 import { disconnectSocket, getSocket } from './lib/socket';
@@ -110,7 +110,7 @@ export default function App() {
 
   const navItems = [
     { id: 'discover', label: 'Discover', type: 'logo' },
-    { id: 'curated', label: 'Standouts', icon: Sparkles },
+    { id: 'curated', label: 'Standouts', icon: Star },
     { id: 'likes', label: 'Likes You', icon: Heart, badge: likesCount },
     { id: 'matches', label: 'Matches', icon: MessageCircle, badge: unreadCount },
     { id: 'profile', label: 'Profile', type: 'avatar' },
